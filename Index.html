@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GFSI × SSCI Workshop</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g:#003F88;--s:#006B54;--a:#E8451A;--gold:#C9A84C;
+  --bg:#F4F2ED;--surf:#FFF;--text:#1A1A1A;--muted:#6B6B6B;
+  --bdr:#E0DDD6;--al:#006B54;--pa:#C9A84C;--gp:#E8451A;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ── LOGIN ── */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:40px;max-width:420px;width:100%;text-align:center}
+.login-logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px}
+.login-logo em{color:var(--gold);font-style:normal}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:32px}
+.login-label{display:block;text-align:left;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.login-input{width:100%;padding:12px 16px;border:1.5px solid var(--bdr);border-radius:9px;font-size:15px;font-family:'DM Sans',sans-serif;letter-spacing:2px;background:var(--bg);color:var(--text)}
+.login-input:focus{outline:none;border-color:var(--a)}
+.login-btn{margin-top:16px;width:100%;padding:13px;background:var(--text);color:#fff;border:none;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s}
+.login-btn:hover{background:var(--a)}
+.login-err{margin-top:10px;font-size:12px;color:var(--a);display:none}
+.login-hint{margin-top:20px;font-size:11px;color:var(--muted);line-height:1.6;background:var(--bg);border-radius:8px;padding:12px}
+.login-hint strong{color:var(--text)}
+
+/* ── APP SHELL ── */
+#app{display:none}
+nav{background:var(--text);display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:52px;position:sticky;top:0;z-index:100}
+.nav-l{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:#fff;letter-spacing:-.3px}
+.nav-l em{color:var(--gold);font-style:normal}
+.nav-r{display:flex;align-items:center;gap:10px}
+.nav-badge{padding:4px 12px;border-radius:100px;font-size:11px;font-weight:700}
+.nb-g{background:rgba(0,63,136,.35);color:#90B4FF}
+.nb-s{background:rgba(0,107,84,.35);color:#6FCCA8}
+.nb-c{background:rgba(232,69,26,.25);color:#F09070}
+.nav-logout{background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.6);padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.nav-logout:hover{background:rgba(255,255,255,.2);color:#fff}
+
+/* ── BL INTERFACE ── */
+.bl-wrap{max-width:760px;margin:0 auto;padding:32px 24px}
+.bl-hero{background:var(--text);color:#fff;padding:28px 32px;border-radius:14px;margin-bottom:28px}
+.bl-hero-tag{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px}
+.bl-hero-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;line-height:1.1;margin-bottom:8px}
+.bl-hero-sub{font-size:13px;color:rgba(255,255,255,.6);line-height:1.6}
+.bl-progress{background:rgba(255,255,255,.08);border-radius:8px;padding:14px 18px;margin-top:16px}
+.bl-prog-bar{height:4px;background:rgba(255,255,255,.15);border-radius:100px;overflow:hidden;margin-top:8px}
+.bl-prog-fill{height:100%;border-radius:100px;transition:width .5s}
+
+.phase-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;margin-bottom:14px;overflow:hidden;transition:all .2s}
+.phase-card.done{border-color:#006B54}
+.phase-card.active{border-color:var(--a);box-shadow:0 0 0 3px rgba(232,69,26,.08)}
+.phase-hdr{display:flex;align-items:center;gap:12px;padding:16px 20px;cursor:pointer;user-select:none}
+.phase-badge{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;flex-shrink:0}
+.phase-title{font-weight:600;font-size:14px;flex:1}
+.phase-status{font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px}
+.ps-todo{background:#F0F0F0;color:var(--muted)}
+.ps-done{background:#D4EDDA;color:#155724}
+.ps-active{background:#FFF3CD;color:#856404}
+.phase-body{padding:0 20px 20px;display:none}
+.phase-card.active .phase-body,.phase-card.done .phase-body{display:block}
+.phase-card.done .phase-body{display:none}
+.phase-card.done.open .phase-body{display:block}
+
+.field-group{margin-bottom:18px}
+.field-label{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;display:block}
+.field-label span{color:var(--a);margin-left:2px}
+.field-input{width:100%;padding:10px 14px;border:1.5px solid var(--bdr);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);transition:border .15s}
+.field-input:focus{outline:none;border-color:var(--a);background:var(--surf)}
+textarea.field-input{resize:vertical;min-height:80px;line-height:1.55}
+select.field-input{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-hint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;font-style:italic}
+.step-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.step-tag{font-size:10px;padding:3px 9px;border-radius:100px;font-weight:600;cursor:pointer;transition:all .15s;border:1.5px solid transparent}
+.step-tag.sel-g{background:#003F8818;border-color:#003F88;color:var(--g)}
+.step-tag.sel-s{background:#006B5418;border-color:#006B54;color:var(--s)}
+.step-tag.sel-b{background:#E8451A18;border-color:#E8451A;color:var(--a)}
+.step-tag:not(.sel-g):not(.sel-s):not(.sel-b){background:#F0F0F0;color:var(--muted)}
+
+.phase-save{padding:10px 24px;background:var(--text);color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;gap:7px}
+.phase-save:hover{background:var(--a)}
+.phase-save.saving{background:var(--al)}
+
+.bl-done-banner{background:#D4EDDA;border:1px solid #A8D5B8;border-radius:12px;padding:24px;text-align:center;margin-top:16px;display:none}
+.bl-done-banner h3{font-family:'Syne',sans-serif;font-size:18px;color:#155724;margin-bottom:6px}
+.bl-done-banner p{font-size:13px;color:#2D6A3F}
+
+/* ── COO DASHBOARD ── */
+.coo-wrap{max-width:1200px;margin:0 auto;padding:28px 24px}
+.coo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.coo-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800}
+.coo-subtitle{font-size:13px;color:var(--muted);margin-top:4px}
+.coo-actions{display:flex;gap:8px;flex-wrap:wrap}
+.act-btn{padding:8px 16px;border-radius:8px;border:1.5px solid var(--bdr);background:var(--surf);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+.act-btn:hover{background:var(--text);color:#fff;border-color:var(--text)}
+.act-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
+.act-btn.primary:hover{background:var(--a);border-color:var(--a)}
+
+.status-bar{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.st-card{flex:1;min-width:160px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:14px 18px}
+.st-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.st-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+.st-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.coo-tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:1.5px solid var(--bdr);padding-bottom:0}
+.ctab{padding:9px 18px;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;transition:all .15s}
+.ctab.active{color:var(--text);font-weight:600;border-bottom-color:var(--a)}
+.ctab:hover:not(.active){color:var(--text)}
+.ctab-panel{display:none}
+.ctab-panel.active{display:block}
+
+.compare-grid{display:grid;gap:14px}
+.cmp-row{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;overflow:hidden}
+.cmp-phase{display:grid;grid-template-columns:80px 1fr 1fr 100px;gap:0}
+.cmp-ph{background:var(--text);display:flex;align-items:center;justify-content:center;padding:18px 0}
+.cmp-ph span{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:#fff}
+.cmp-col{padding:16px 18px;border-left:1px solid var(--bdr)}
+.cmp-col-hdr{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.cmp-col-hdr.g{color:var(--g)}
+.cmp-col-hdr.s{color:var(--s)}
+.cmp-empty{color:var(--muted);font-size:12px;font-style:italic}
+.cmp-val{font-size:12px;line-height:1.6;color:var(--text)}
+.cmp-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.cmp-delta{display:flex;align-items:center;justify-content:center;padding:16px 8px;border-left:1px solid var(--bdr);font-size:20px}
+
+.gap-row{display:grid;grid-template-columns:1fr 1fr 110px;gap:12px;background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:14px 18px;margin-bottom:10px;align-items:center}
+.gr-label{font-weight:600;font-size:13px;margin-bottom:4px}
+.gr-sub{font-size:11px;color:var(--muted);line-height:1.5}
+.coo-gap-val select{width:100%;padding:7px 10px;border:1.5px solid var(--bdr);border-radius:7px;font-size:12px;font-family:'DM Sans',sans-serif;appearance:none;background:var(--bg);cursor:pointer}
+.coo-gap-val select:focus{outline:none;border-color:var(--a)}
+
+.cap-board{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:18px;margin-bottom:14px}
+.cap-board-title{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:12px}
+.stickies{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;margin-bottom:10px}
+.sticky-n{padding:8px 12px;border-radius:7px;font-size:12px;line-height:1.4;max-width:220px;position:relative}
+.sn-y{background:#FFEAA7;color:#6B5B00}
+.sn-g{background:#C8F0D0;color:#1A5C30}
+.sn-r{background:#FFD3D3;color:#7C1C1C}
+.sn-b{background:#C8E4FF;color:#0C3A6B}
+.sticky-add{display:flex;gap:7px;margin-top:8px}
+.sticky-add input{flex:1;padding:8px 12px;border:1.5px solid var(--bdr);border-radius:7px;font-size:12px;font-family:'DM Sans',sans-serif;background:var(--bg)}
+.sticky-add input:focus{outline:none;border-color:var(--a)}
+.sticky-add button{padding:8px 14px;background:var(--text);color:#fff;border:none;border-radius:7px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600}
+.sticky-add button:hover{background:var(--a)}
+
+.needs-coo{display:grid;gap:8px}
+.need-coo-row{background:var(--surf);border:1px solid var(--bdr);border-radius:9px;padding:12px 16px;display:grid;grid-template-columns:30px 1fr 130px;gap:10px;align-items:center}
+.ncr-n{width:28px;height:28px;border-radius:7px;background:var(--text);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:12px}
+.ncr-title{font-weight:600;font-size:12px;margin-bottom:2px}
+.ncr-desc{font-size:11px;color:var(--muted);line-height:1.4}
+.ncr-prio select{width:100%;padding:5px 8px;border:1.5px solid var(--bdr);border-radius:7px;font-size:11px;font-family:'DM Sans',sans-serif;appearance:none;background:var(--bg);cursor:pointer}
+
+.annotation-box{background:var(--bg);border:1.5px dashed var(--bdr);border-radius:9px;padding:12px;margin-top:12px}
+.annotation-box textarea{width:100%;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);resize:none;min-height:60px}
+.annotation-box textarea:focus{outline:none}
+.anno-save{font-size:11px;padding:4px 10px;background:var(--text);color:#fff;border:none;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;float:right;margin-top:4px}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;font-weight:500;z-index:999;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ── LOADING ── */
+.spinner{width:24px;height:24px;border:2.5px solid var(--bdr);border-top-color:var(--a);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:700px){
+  .cmp-phase{grid-template-columns:50px 1fr;}.cmp-ph{display:none}
+  .cmp-col:first-child{display:none}.cmp-delta{display:none}
+  .field-row{grid-template-columns:1fr}
+  .status-bar{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-logo">GFSI <em>×</em> SSCI</div>
+    <div class="login-sub">Benchmarking Workshop — Monday</div>
+    <label class="login-label">Enter your access code</label>
+    <input class="login-input" id="code-input" type="text" placeholder="••••••••" autocomplete="off"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">Enter workspace</button>
+    <div class="login-err" id="login-err">Invalid code. Try again.</div>
+    <div class="login-hint">
+      <strong>BL GFSI</strong> → code <strong>BL-GFSI</strong><br>
+      <strong>BL SSCI</strong> → code <strong>BL-SSCI</strong><br>
+      <strong>COO</strong> → code <strong>COO-ADMIN</strong>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav>
+    <div class="nav-l">GFSI <em>×</em> SSCI <em style="font-weight:300;opacity:.4;font-style:normal">·</em> Workshop</div>
+    <div class="nav-r">
+      <span class="nav-badge" id="nav-badge"></span>
+      <button class="nav-logout" onclick="doLogout()">← Exit</button>
+    </div>
+  </nav>
+  <div id="bl-interface"></div>
+  <div id="coo-interface" style="display:none"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CODES = { 'BL-GFSI':'gfsi', 'BL-SSCI':'ssci', 'COO-ADMIN':'coo' };
+let ROLE = null;
+
+const PHASES = [
+  { id:'A', name:'Application', color:'#003F88',
+    fields:[
+      {k:'nb_cpus',l:'Active CPOs (GFSI or SSCI combined)',t:'number',ph:'e.g. 12'},
+      {k:'app_tool',l:'How do CPOs submit their application today?',t:'select',opts:['Email','Online form','Both','Other']},
+      {k:'app_time',l:'Typical time from application to signed contract',t:'select',opts:['< 1 week','1–2 weeks','2–4 weeks','> 1 month']},
+      {k:'app_friction',l:'Main friction points at this stage',t:'textarea',ph:'What takes too long, what is unclear, what is missing?'},
+      {k:'app_tools_used',l:'Tools used at this step',t:'check',opts:['Salesforce','Google Drive','SharePoint','Email','Excel','Word','Other']},
+      {k:'app_common_cpo',l:'Do you receive applications from CPOs already recognised by the other initiative?',t:'select',opts:['Yes, regularly','Yes, occasionally','Rarely','No']},
+    ]
+  },
+  { id:'B', name:'Desktop Review', color:'#006B54',
+    fields:[
+      {k:'dr_iterations',l:'Average number of back-and-forths with CPO during review',t:'select',opts:['1','2–3','4–6','More than 6','It varies a lot']},
+      {k:'dr_duration',l:'Typical duration of this phase',t:'select',opts:['< 1 month','1–2 months','2–3 months','3–6 months','> 6 months']},
+      {k:'dr_doc_exchange',l:'How are documents exchanged with CPOs?',t:'select',opts:['Email (attachments)','Shared folder (Drive/SharePoint)','Secure portal','Mixed methods']},
+      {k:'dr_versioning',l:'How do you track document versions?',t:'select',opts:['File name convention (v1, v2…)','Email thread','No real system','Dedicated tool']},
+      {k:'dr_friction',l:'Which criteria do CPOs consistently struggle with?',t:'textarea',ph:'List the most common pain points in self-assessment...'},
+      {k:'dr_tools',l:'Tools used at this step',t:'check',opts:['Email','Excel','Google Drive','SharePoint','Word','PDF reader','Video call','Other']},
+    ]
+  },
+  { id:'C', name:'Office Visit', color:'#E8451A',
+    fields:[
+      {k:'ov_planning',l:'How far in advance is the visit typically planned?',t:'select',opts:['< 2 weeks','2–4 weeks','1–2 months','> 2 months','It varies']},
+      {k:'ov_duration',l:'Typical visit duration',t:'select',opts:['Half a day','1 day','2 days','More than 2 days']},
+      {k:'ov_remote',l:'Have you conducted remote visits?',t:'select',opts:['Yes, regularly','Yes, once or twice','No but we would consider it','No, always on-site']},
+      {k:'ov_signature',l:'Do you get a signed findings report?',t:'select',opts:['Yes, systematically','Sometimes','No','Not yet, but would be useful']},
+      {k:'ov_friction',l:'Main difficulties during the visit',t:'textarea',ph:'Documentation gaps, logistics, dispute of findings...'},
+    ]
+  },
+  { id:'D', name:'Corrective Actions (CAPA)', color:'#C9A84C',
+    fields:[
+      {k:'capa_avg',l:'Average number of CAPA iterations before acceptance',t:'select',opts:['1','2','3–4','More than 4','Depends on the case']},
+      {k:'capa_time',l:'Average time to close all CAPAs',t:'select',opts:['< 2 weeks','2–4 weeks','1–2 months','> 2 months']},
+      {k:'capa_tracking',l:'How do you track open findings/CAPAs today?',t:'select',opts:['Excel file','Email thread','Word document','No formal system','Dedicated tool']},
+      {k:'capa_risk',l:'Have you ever "lost" a finding (not followed up)?',t:'select',opts:['Yes, it happens','Very rarely','No, never','I am not sure']},
+      {k:'capa_friction',l:'Main difficulties at this stage',t:'textarea',ph:'What causes delays, what is hard to track...'},
+    ]
+  },
+  { id:'E', name:'Public Consultation', color:'#003F88',
+    fields:[
+      {k:'pc_duration',l:'Actual consultation duration',t:'select',opts:['4 weeks','30 days','6 weeks','Other']},
+      {k:'pc_comments',l:'Average number of comments received',t:'select',opts:['0','1–5','6–15','15–30','> 30']},
+      {k:'pc_who',l:'Who typically comments?',t:'textarea',ph:'Stakeholders, competitors, NGOs, industry associations...'},
+      {k:'pc_process',l:'How are comments managed and transmitted to CPO?',t:'textarea',ph:'Email, spreadsheet, other process...'},
+    ]
+  },
+  { id:'G', name:'Steering Committee Decision', color:'#5C4DBE',
+    fields:[
+      {k:'sc_prep',l:'Time to prepare SC dossier',t:'select',opts:['< 1 day','1–3 days','Up to 1 week','More than 1 week']},
+      {k:'sc_vote',l:'Current voting mechanism',t:'select',opts:['Google Form','Online meeting vote','Email','In-person meeting','Other']},
+      {k:'sc_issues',l:'Challenges with current voting process',t:'textarea',ph:'Participation rate, delays, tool limitations...'},
+    ]
+  },
+  { id:'MCA', name:'Monitoring (MCA)', color:'#E8451A',
+    fields:[
+      {k:'mca_count',l:'Number of CPOs currently in active monitoring',t:'number',ph:'e.g. 8'},
+      {k:'mca_tracking',l:'How do you track annual monitoring cycles?',t:'select',opts:['Excel calendar','Shared calendar','Email reminders','No formal system','Dedicated tool']},
+      {k:'mca_history',l:'Where do you find previous years\' findings history?',t:'select',opts:['Personal email inbox','Shared folder','Excel file','No centralised system','Other']},
+      {k:'mca_friction',l:'Main challenges in MCA',t:'textarea',ph:'What gets missed, what is hard to track over time...'},
+    ]
+  },
+  { id:'TOOLS', name:'Tooling & Priority Need', color:'#1A1A1A',
+    fields:[
+      {k:'tool_most',l:'The 3 tools you use most (daily benchmarking work)',t:'textarea',ph:'Salesforce, Excel, Google Drive, email...'},
+      {k:'tool_hate',l:'The tool or process you dislike most',t:'textarea',ph:'Be honest — what frustrates you?'},
+      {k:'tool_automate',l:'Something you do manually that should be automated',t:'textarea',ph:'Alerts, reminders, document generation, tracking...'},
+      {k:'tool_limit',l:'What can\'t you do with Salesforce + SharePoint/Drive today that you actually need?',t:'textarea',ph:'Specific gaps that existing tools cannot fill...'},
+      {k:'tool_one',l:'If you could choose ONE thing the future solution must do — what is it?',t:'textarea',ph:'Your top priority for the CTO...'},
+    ]
+  },
+];
+
+const GAP_CRITERIA = [
+  {id:'A-Process',label:'Process alignment A→G',question:'Are the steps of your process similar to what you know of the other initiative?'},
+  {id:'B-Timeline',label:'Timeline alignment',question:'Are the timelines (deadlines, durations) comparable?'},
+  {id:'C-CPO-exp',label:'CPO experience consistency',question:'Does a common CPO get a consistent experience from both teams?'},
+  {id:'D-Tools',label:'Common tooling',question:'Could the same digital tool cover both processes?'},
+  {id:'E-Docs',label:'Document similarity',question:'Are the documents/forms used similar enough to standardise?'},
+  {id:'F-Governance',label:'Governance compatibility',question:'Could a single Steering Committee vote cover both initiatives?'},
+];
+
+const NEEDS_LIST = [
+  {id:1,title:'Single CPO pipeline view',desc:'Track all CPOs (GFSI + SSCI) in one interface'},
+  {id:2,title:'Automated deadline alerts',desc:'Notifications before deadlines are missed'},
+  {id:3,title:'CPO document submission portal',desc:'Replace email attachments with structured uploads'},
+  {id:4,title:'Findings & CAPA tracker',desc:'Link findings to CAPAs, track status to closure'},
+  {id:5,title:'Document versioning',desc:'Always know which version is current'},
+  {id:6,title:'Unified COO dashboard',desc:'Real-time view across both GFSI and SSCI'},
+  {id:7,title:'SC report auto-generation',desc:'Generate SC summary dossiers automatically'},
+  {id:8,title:'Salesforce extension',desc:'Leverage existing Salesforce for pipeline + invoicing'},
+  {id:9,title:'CPO portal (self-service)',desc:'CPOs check status and submit docs without emailing'},
+  {id:10,title:'Shared GFSI/SSCI templates',desc:'Common document templates maintained centrally'},
+];
+
+const BOARD_CONFIGS = [
+  {key:'process-unify',label:'Processes to unify',color:'sn-g'},
+  {key:'cpo-friction',label:'CPO friction points',color:'sn-r'},
+  {key:'sharing-opps',label:'Sharing opportunities',color:'sn-b'},
+  {key:'open-questions',label:'Open questions',color:'sn-y'},
+];
+
+let blData = {};     // { gfsi: {A:{...}, B:{...}}, ssci: {A:{...}} }
+let cooData = {};    // { gap:{}, needs:{}, boards:{}, annotations:{} }
+let saveTimer = null;
+
+// ── STORAGE HELPERS ─────────────────────────────────────────────────────────
+async function loadAll() {
+  try {
+    const r1 = await window.storage.get('bl-gfsi');
+    const r2 = await window.storage.get('bl-ssci');
+    const r3 = await window.storage.get('coo-data');
+    blData.gfsi = r1 ? JSON.parse(r1.value) : {};
+    blData.ssci = r2 ? JSON.parse(r2.value) : {};
+    cooData = r3 ? JSON.parse(r3.value) : {gap:{},needs:{},boards:{},annotations:{}};
+    if(!cooData.gap) cooData.gap={};
+    if(!cooData.needs) cooData.needs={};
+    if(!cooData.boards) cooData.boards={};
+    if(!cooData.annotations) cooData.annotations={};
+  } catch(e) {
+    blData={gfsi:{},ssci:{}};
+    cooData={gap:{},needs:{},boards:{},annotations:{}};
+  }
+}
+
+async function saveBL(role) {
+  const key = role==='gfsi'?'bl-gfsi':'bl-ssci';
+  try { await window.storage.set(key, JSON.stringify(blData[role]), true); } catch(e){}
+}
+
+async function saveCOO() {
+  try { await window.storage.set('coo-data', JSON.stringify(cooData), true); } catch(e){}
+}
+
+function schedSave(role) {
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { if(role==='coo') saveCOO(); else saveBL(role); toast('Saved'); }, 800);
+}
+
+// ── AUTH ─────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const code = document.getElementById('code-input').value.trim().toUpperCase();
+  const role = CODES[code];
+  if(!role){ document.getElementById('login-err').style.display='block'; return; }
+  document.getElementById('login-err').style.display='none';
+  ROLE = role;
+  await loadAll();
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  const badge = document.getElementById('nav-badge');
+  if(role==='gfsi'){ badge.className='nav-badge nb-g'; badge.textContent='BL GFSI'; renderBL('gfsi'); }
+  else if(role==='ssci'){ badge.className='nav-badge nb-s'; badge.textContent='BL SSCI'; renderBL('ssci'); }
+  else { badge.className='nav-badge nb-c'; badge.textContent='COO'; renderCOO(); }
+}
+
+function doLogout() {
+  ROLE=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('login').style.display='flex';
+  document.getElementById('code-input').value='';
+  document.getElementById('bl-interface').innerHTML='';
+  document.getElementById('coo-interface').innerHTML='';
+}
+
+// ── BL INTERFACE ──────────────────────────────────────────────────────────
+function renderBL(role) {
+  const container = document.getElementById('bl-interface');
+  container.style.display='block';
+  document.getElementById('coo-interface').style.display='none';
+  const data = blData[role] || {};
+  const icolor = role==='gfsi'?'var(--g)':'var(--s)';
+  const iname = role==='gfsi'?'GFSI':'SSCI';
+  const donePh = Object.keys(data).filter(k=>data[k]&&data[k]._done).length;
+  const totalPh = PHASES.length;
+  const pct = Math.round(donePh/totalPh*100);
+
+  container.innerHTML = `<div class="bl-wrap">
+    <div class="bl-hero" style="border-left:5px solid ${icolor}">
+      <div class="bl-hero-tag">Benchmark Leader — ${iname}</div>
+      <div class="bl-hero-title">Walk me through your process</div>
+      <div class="bl-hero-sub">Phase by phase — describe your operational reality, not the ideal. Your answers feed directly into the COO dashboard and the unification analysis.</div>
+      <div class="bl-progress">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.6)">
+          <span>Progress</span><span>${donePh}/${totalPh} phases</span>
+        </div>
+        <div class="bl-prog-bar"><div class="bl-prog-fill" style="width:${pct}%;background:${icolor}"></div></div>
+      </div>
+    </div>
+    <div id="phases-list"></div>
+    <div class="bl-done-banner" id="bl-done" ${donePh>=totalPh?'style="display:block"':''}>
+      <h3>All phases completed</h3>
+      <p>Your responses have been saved and are visible in the COO dashboard. Thank you for your contribution to the workshop.</p>
+    </div>
+  </div>`;
+
+  const list = document.getElementById('phases-list');
+  PHASES.forEach((ph, idx) => {
+    const saved = data[ph.id] || {};
+    const isDone = !!saved._done;
+    const isFirst = idx===0 && donePh===0;
+    const isNext = !isDone && idx===donePh;
+    const card = document.createElement('div');
+    card.className = `phase-card ${isDone?'done':(isNext||isFirst)?'active':''}`;
+    card.id = `phase-${ph.id}`;
+    card.innerHTML = `
+      <div class="phase-hdr" onclick="togglePhase('${ph.id}','${role}')">
+        <div class="phase-badge" style="background:${ph.color}20;color:${ph.color}">${ph.id}</div>
+        <div class="phase-title">${ph.name}</div>
+        <span class="phase-status ${isDone?'ps-done':(isNext||isFirst)?'ps-active':'ps-todo'}">${isDone?'✓ Done':(isNext||isFirst)?'In progress':'To do'}</span>
+      </div>
+      <div class="phase-body">
+        ${buildPhaseFields(ph, saved, role)}
+        <button class="phase-save" id="save-${ph.id}" onclick="savePhase('${ph.id}','${role}')">
+          <span>Save & continue</span> →
+        </button>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+function buildPhaseFields(ph, saved, role) {
+  return ph.fields.map(f => {
+    const val = saved[f.k] || '';
+    if(f.t==='textarea') return `
+      <div class="field-group">
+        <label class="field-label">${f.l} <span>*</span></label>
+        <textarea class="field-input" id="f-${f.k}" placeholder="${f.ph||''}">${val}</textarea>
+      </div>`;
+    if(f.t==='number') return `
+      <div class="field-group">
+        <label class="field-label">${f.l} <span>*</span></label>
+        <input type="number" class="field-input" id="f-${f.k}" placeholder="${f.ph||''}" value="${val}" style="max-width:200px">
+      </div>`;
+    if(f.t==='select') {
+      const opts = f.opts.map(o=>`<option ${val===o?'selected':''}>${o}</option>`).join('');
+      return `
+        <div class="field-group">
+          <label class="field-label">${f.l} <span>*</span></label>
+          <select class="field-input" id="f-${f.k}" style="max-width:360px">
+            <option value="">— Select —</option>${opts}
+          </select>
+        </div>`;
+    }
+    if(f.t==='check') {
+      const selVals = val ? val.split(',') : [];
+      return `
+        <div class="field-group">
+          <label class="field-label">${f.l}</label>
+          <div class="step-tags" id="f-${f.k}">
+            ${f.opts.map(o=>`<span class="step-tag ${selVals.includes(o)?'sel-'+((role==='gfsi'?'g':'s')):''}\"
+              onclick="toggleTag(this,'${role}')">${o}</span>`).join('')}
+          </div>
+        </div>`;
+    }
+    return '';
+  }).join('');
+}
+
+function toggleTag(el, role) {
+  const cls = role==='gfsi'?'sel-g':'sel-s';
+  el.classList.toggle(cls);
+}
+
+function togglePhase(id, role) {
+  const card = document.getElementById(`phase-${id}`);
+  card.classList.toggle('open');
+  if(card.classList.contains('done')) {
+    card.querySelector('.phase-body').style.display = card.classList.contains('open')?'block':'none';
+  }
+}
+
+async function savePhase(id, role) {
+  const ph = PHASES.find(p=>p.id===id);
+  const saveData = {_done:true};
+  ph.fields.forEach(f => {
+    if(f.t==='check') {
+      const tags = [...document.querySelectorAll(`#f-${f.k} .step-tag`)].filter(t=>t.className.includes('sel-')).map(t=>t.textContent);
+      saveData[f.k] = tags.join(',');
+    } else {
+      const el = document.getElementById(`f-${f.k}`);
+      saveData[f.k] = el ? el.value : '';
+    }
+  });
+  if(!blData[role]) blData[role]={};
+  blData[role][id] = saveData;
+  await saveBL(role);
+  toast('Phase saved ✓');
+  renderBL(role);
+  if(role==='coo') return;
+  const nextIdx = PHASES.findIndex(p=>p.id===id)+1;
+  if(nextIdx < PHASES.length) {
+    setTimeout(()=>{ const next=document.getElementById(`phase-${PHASES[nextIdx].id}`); if(next) next.scrollIntoView({behavior:'smooth',block:'start'}); },300);
+  }
+}
+
+// ── COO DASHBOARD ──────────────────────────────────────────────────────────
+function renderCOO() {
+  document.getElementById('bl-interface').style.display='none';
+  const container = document.getElementById('coo-interface');
+  container.style.display='block';
+
+  const gfsi = blData.gfsi||{};
+  const ssci = blData.ssci||{};
+  const gDone = Object.keys(gfsi).filter(k=>gfsi[k]&&gfsi[k]._done).length;
+  const sDone = Object.keys(ssci).filter(k=>ssci[k]&&ssci[k]._done).length;
+
+  container.innerHTML = `<div class="coo-wrap">
+    <div class="coo-top">
+      <div>
+        <div class="coo-title">COO Dashboard</div>
+        <div class="coo-subtitle">Live workshop — consolidated view</div>
+      </div>
+      <div class="coo-actions">
+        <button class="act-btn" onclick="refreshCOO()">↻ Refresh data</button>
+        <button class="act-btn primary" onclick="exportJSON()">⬇ Export JSON</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div class="st-card">
+        <div class="st-label">BL GFSI progress</div>
+        <div class="st-val" style="color:var(--g)">${gDone}/${PHASES.length}</div>
+        <div class="st-sub">phases completed</div>
+      </div>
+      <div class="st-card">
+        <div class="st-label">BL SSCI progress</div>
+        <div class="st-val" style="color:var(--s)">${sDone}/${PHASES.length}</div>
+        <div class="st-sub">phases completed</div>
+      </div>
+      <div class="st-card">
+        <div class="st-label">Gap criteria assessed</div>
+        <div class="st-val">${Object.keys(cooData.gap||{}).length}/${GAP_CRITERIA.length}</div>
+        <div class="st-sub">by you</div>
+      </div>
+      <div class="st-card">
+        <div class="st-label">Capture notes</div>
+        <div class="st-val">${Object.values(cooData.boards||{}).reduce((a,b)=>a+(b?.length||0),0)}</div>
+        <div class="st-sub">across all boards</div>
+      </div>
+    </div>
+
+    <div class="coo-tabs">
+      <button class="ctab active" onclick="switchTab('compare',this)">🔄 Process comparison</button>
+      <button class="ctab" onclick="switchTab('gap',this)">⚡ Gap analysis</button>
+      <button class="ctab" onclick="switchTab('capture',this)">📝 Capture boards</button>
+      <button class="ctab" onclick="switchTab('needs',this)">🎯 Needs statement</button>
+    </div>
+
+    <div class="ctab-panel active" id="tab-compare">${buildCompareTab(gfsi,ssci)}</div>
+    <div class="ctab-panel" id="tab-gap">${buildGapTab()}</div>
+    <div class="ctab-panel" id="tab-capture">${buildCaptureTab()}</div>
+    <div class="ctab-panel" id="tab-needs">${buildNeedsTab()}</div>
+  </div>`;
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ctab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+function buildCompareTab(gfsi, ssci) {
+  const rows = PHASES.map(ph => {
+    const g = gfsi[ph.id]||{};
+    const s = ssci[ph.id]||{};
+    const gFilled = !!g._done;
+    const sFilled = !!s._done;
+    const delta = (gFilled&&sFilled)?'⚠':'—';
+
+    let gContent = gFilled ? buildCompareContent(g, ph) : '<span class="cmp-empty">Waiting for BL GFSI...</span>';
+    let sContent = sFilled ? buildCompareContent(s, ph) : '<span class="cmp-empty">Waiting for BL SSCI...</span>';
+
+    return `<div class="cmp-row">
+      <div class="cmp-phase">
+        <div class="cmp-ph" style="background:${ph.color}"><span>${ph.id}</span></div>
+        <div class="cmp-col">
+          <div class="cmp-col-hdr g">🔵 GFSI — ${ph.name}</div>
+          ${gContent}
+          ${gFilled?`<div class="annotation-box"><textarea id="ann-g-${ph.id}" placeholder="COO annotation..." onchange="saveAnnotation('g-${ph.id}',this.value)">${cooData.annotations['g-'+ph.id]||''}</textarea><button class="anno-save" onclick="saveAnnotation('g-${ph.id}',document.getElementById('ann-g-${ph.id}').value)">Save note</button></div>`:''}
+        </div>
+        <div class="cmp-col">
+          <div class="cmp-col-hdr s">🟢 SSCI — ${ph.name}</div>
+          ${sContent}
+          ${sFilled?`<div class="annotation-box"><textarea id="ann-s-${ph.id}" placeholder="COO annotation..." onchange="saveAnnotation('s-${ph.id}',this.value)">${cooData.annotations['s-'+ph.id]||''}</textarea><button class="anno-save" onclick="saveAnnotation('s-${ph.id}',document.getElementById('ann-s-${ph.id}').value)">Save note</button></div>`:''}
+        </div>
+        <div class="cmp-delta">${gFilled&&sFilled?'🔍':'⏳'}</div>
+      </div>
+    </div>`;
+  });
+  return `<div class="compare-grid">${rows.join('')}</div>`;
+}
+
+function buildCompareContent(data, ph) {
+  const lines = ph.fields.map(f => {
+    const v = data[f.k];
+    if(!v) return '';
+    return `<div class="cmp-val"><span class="cmp-sub">${f.l}:</span> ${v}</div>`;
+  }).filter(Boolean);
+  return lines.join('') || '<span class="cmp-empty">No data yet</span>';
+}
+
+function buildGapTab() {
+  return GAP_CRITERIA.map(c => {
+    const saved = cooData.gap[c.id]||'';
+    return `<div class="gap-row">
+      <div>
+        <div class="gr-label">${c.label}</div>
+        <div class="gr-sub">${c.question}</div>
+      </div>
+      <div>
+        <div class="annotation-box" style="margin:0">
+          <textarea placeholder="COO notes on this gap..." id="gann-${c.id}" style="min-height:50px"
+            onchange="saveGapNote('${c.id}',this.value)">${cooData.annotations['gap-'+c.id]||''}</textarea>
+        </div>
+      </div>
+      <div class="coo-gap-val">
+        <select onchange="saveGap('${c.id}',this.value)">
+          <option value="">Assess →</option>
+          <option value="full" ${saved==='full'?'selected':''}>✅ Aligned</option>
+          <option value="partial" ${saved==='partial'?'selected':''}>⚠️ Partial</option>
+          <option value="gap" ${saved==='gap'?'selected':''}>❌ Gap</option>
+          <option value="discuss" ${saved==='discuss'?'selected':''}>💬 To discuss</option>
+        </select>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildCaptureTab() {
+  return BOARD_CONFIGS.map(bc => {
+    const notes = cooData.boards[bc.key]||[];
+    return `<div class="cap-board">
+      <div class="cap-board-title">${bc.label}</div>
+      <div class="stickies" id="stickies-${bc.key}">
+        ${notes.map((n,i)=>`<div class="sticky-n ${bc.color}">${n}<span style="cursor:pointer;margin-left:6px;opacity:.5;font-size:11px" onclick="removeNote('${bc.key}',${i})">✕</span></div>`).join('')}
+      </div>
+      <div class="sticky-add">
+        <input id="inp-${bc.key}" placeholder="Add a note..." onkeydown="if(event.key==='Enter')addCaptureNote('${bc.key}')">
+        <button onclick="addCaptureNote('${bc.key}')">+ Add</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buildNeedsTab() {
+  return `<div class="needs-coo">
+    ${NEEDS_LIST.map(n=>{
+      const saved = cooData.needs[n.id]||'med';
+      return `<div class="need-coo-row">
+        <div class="ncr-n">${n.id}</div>
+        <div>
+          <div class="ncr-title">${n.title}</div>
+          <div class="ncr-desc">${n.desc}</div>
+        </div>
+        <div class="ncr-prio">
+          <select onchange="saveNeed(${n.id},this.value)">
+            <option value="high" ${saved==='high'?'selected':''}>🔴 Must Have</option>
+            <option value="med" ${saved==='med'?'selected':''}>🟡 Should Have</option>
+            <option value="low" ${saved==='low'?'selected':''}>🟢 Nice to Have</option>
+            <option value="no" ${saved==='no'?'selected':''}>⬜ Out of scope</option>
+          </select>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="annotation-box" style="margin-top:12px">
+      <textarea id="needs-extra" placeholder="Additional needs identified during the workshop... (free text)" style="min-height:80px"
+        onchange="saveAnnotation('needs-extra',this.value)">${cooData.annotations['needs-extra']||''}</textarea>
+    </div>
+  </div>`;
+}
+
+// ── COO SAVE ACTIONS ───────────────────────────────────────────────────────
+async function saveAnnotation(key, val) {
+  cooData.annotations[key]=val;
+  schedSave('coo');
+}
+async function saveGap(id, val) {
+  cooData.gap[id]=val;
+  schedSave('coo');
+}
+async function saveGapNote(id, val) {
+  cooData.annotations['gap-'+id]=val;
+  schedSave('coo');
+}
+async function saveNeed(id, val) {
+  cooData.needs[id]=val;
+  schedSave('coo');
+}
+async function addCaptureNote(boardKey) {
+  const inp = document.getElementById('inp-'+boardKey);
+  const text = inp.value.trim();
+  if(!text) return;
+  if(!cooData.boards[boardKey]) cooData.boards[boardKey]=[];
+  cooData.boards[boardKey].push(text);
+  await saveCOO();
+  inp.value='';
+  const bc = BOARD_CONFIGS.find(b=>b.key===boardKey);
+  const stickies = document.getElementById('stickies-'+boardKey);
+  const div = document.createElement('div');
+  div.className = `sticky-n ${bc.color}`;
+  const idx = cooData.boards[boardKey].length-1;
+  div.innerHTML = `${text}<span style="cursor:pointer;margin-left:6px;opacity:.5;font-size:11px" onclick="removeNote('${boardKey}',${idx})">✕</span>`;
+  stickies.appendChild(div);
+  toast('Note added');
+}
+async function removeNote(boardKey, idx) {
+  cooData.boards[boardKey].splice(idx,1);
+  await saveCOO();
+  renderCaptureBoard(boardKey);
+}
+function renderCaptureBoard(boardKey) {
+  const bc = BOARD_CONFIGS.find(b=>b.key===boardKey);
+  const notes = cooData.boards[boardKey]||[];
+  const stickies = document.getElementById('stickies-'+boardKey);
+  if(!stickies) return;
+  stickies.innerHTML = notes.map((n,i)=>`<div class="sticky-n ${bc.color}">${n}<span style="cursor:pointer;margin-left:6px;opacity:.5;font-size:11px" onclick="removeNote('${boardKey}',${i})">✕</span></div>`).join('');
+}
+
+async function refreshCOO() {
+  await loadAll();
+  renderCOO();
+  toast('Data refreshed');
+}
+
+// ── EXPORT JSON ────────────────────────────────────────────────────────────
+function exportJSON() {
+  const out = {
+    meta:{exported:new Date().toISOString(),workshop:'GFSI × SSCI Workshop'},
+    bl_gfsi: blData.gfsi||{},
+    bl_ssci: blData.ssci||{},
+    gap_assessment: cooData.gap||{},
+    needs_priorities: cooData.needs||{},
+    capture_boards: cooData.boards||{},
+    annotations: cooData.annotations||{},
+  };
+  const blob = new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `GFSI_SSCI_Workshop_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+
+// ── TOAST ──────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2000);
+}
+</script>
+</body>
+</html>
